@@ -1,0 +1,112 @@
+import tkinter as tk
+import math
+from datetime import datetime
+
+# Window setup
+root = tk.Tk()
+root.title("Sunset Theme Clock")
+root.geometry("800x600")
+root.resizable(False, False)
+
+# Canvas for drawing
+canvas = tk.Canvas(root, width=800, height=600)
+canvas.pack()
+
+CENTER_X, CENTER_Y = 400, 250  # Clock center
+CLOCK_RADIUS = 180  # Smaller clock radius
+
+# Sunset gradient colors
+GRADIENT_COLORS = ["#FF5E3A", "#FF7742", "#FF9A3C", "#FFD93B"]  # red → orange → yellow
+
+def draw_gradient_background():
+    """Draw a vertical gradient background to simulate a sunset."""
+    steps = len(GRADIENT_COLORS) - 1
+    height = 600
+    section_height = height // steps
+
+    for i in range(steps):
+        top_color = canvas.winfo_rgb(GRADIENT_COLORS[i])
+        bottom_color = canvas.winfo_rgb(GRADIENT_COLORS[i + 1])
+        for y in range(section_height):
+            r = int(top_color[0] + (bottom_color[0] - top_color[0]) * y / section_height) // 256
+            g = int(top_color[1] + (bottom_color[1] - top_color[1]) * y / section_height) // 256
+            b = int(top_color[2] + (bottom_color[2] - top_color[2]) * y / section_height) // 256
+            color = f"#{r:02x}{g:02x}{b:02x}"
+            canvas.create_line(0, i * section_height + y, 800, i * section_height + y, fill=color)
+
+def draw_clock_face():
+    """Draw the circular outline, tick marks, and numbering."""
+    # Outer circle
+    canvas.create_oval(
+        CENTER_X - CLOCK_RADIUS, CENTER_Y - CLOCK_RADIUS,
+        CENTER_X + CLOCK_RADIUS, CENTER_Y + CLOCK_RADIUS,
+        outline="#FFFFFF", width=3
+    )
+
+    # Tick marks
+    for i in range(60):
+        angle = math.radians(i * 6)
+        x_start = CENTER_X + (CLOCK_RADIUS - 8) * math.sin(angle)
+        y_start = CENTER_Y - (CLOCK_RADIUS - 8) * math.cos(angle)
+        x_end = CENTER_X + CLOCK_RADIUS * math.sin(angle)
+        y_end = CENTER_Y - CLOCK_RADIUS * math.cos(angle)
+        width = 3 if i % 5 == 0 else 1
+        canvas.create_line(x_start, y_start, x_end, y_end, fill="#FFF8DC", width=width)
+
+    # Numbering (1 to 12)
+    for num in range(1, 13):
+        angle = math.radians(num * 30)  # Each number at 30-degree intervals
+        num_radius = CLOCK_RADIUS - 25  # Position slightly inside the ticks
+        x = CENTER_X + num_radius * math.sin(angle)
+        y = CENTER_Y - num_radius * math.cos(angle)
+        canvas.create_text(x, y, text=str(num), font=("Helvetica", 16, "bold"), fill="#FFF8DC")
+
+def draw_hands(now):
+    """Draw hour, minute, and second hands."""
+    # Hour hand
+    hour_angle = math.radians((now.hour % 12) * 30 + now.minute * 0.5)
+    hour_x = CENTER_X + 70 * math.sin(hour_angle)
+    hour_y = CENTER_Y - 70 * math.cos(hour_angle)
+    canvas.create_line(CENTER_X, CENTER_Y, hour_x, hour_y, width=6, fill="#FF6347", capstyle=tk.ROUND)
+
+    # Minute hand
+    minute_angle = math.radians(now.minute * 6 + now.second * 0.1)
+    minute_x = CENTER_X + 100 * math.sin(minute_angle)
+    minute_y = CENTER_Y - 100 * math.cos(minute_angle)
+    canvas.create_line(CENTER_X, CENTER_Y, minute_x, minute_y, width=4, fill="#FFD700", capstyle=tk.ROUND)
+
+    # Second hand
+    second_angle = math.radians(now.second * 6)
+    second_x = CENTER_X + 120 * math.sin(second_angle)
+    second_y = CENTER_Y - 120 * math.cos(second_angle)
+    canvas.create_line(CENTER_X, CENTER_Y, second_x, second_y, width=2, fill="#FF4500", capstyle=tk.ROUND)
+
+def draw_digital_time(now):
+    """Draw digital time and date neatly below the clock."""
+    # Positioning
+    time_y = CENTER_Y + CLOCK_RADIUS + 30  # 30px below clock circle
+    date_y = time_y + 30                   # 30px below time
+
+    # Time
+    time_str = now.strftime("%I:%M:%S %p")
+    canvas.create_text(CENTER_X, time_y, text=time_str, font=("Helvetica", 22, "bold"), fill="#FFFFFF")
+
+    # Date
+    date_str = now.strftime("%A, %d %B %Y")
+    canvas.create_text(CENTER_X, date_y, text=date_str, font=("Helvetica", 16), fill="#FFFFFF")
+
+def update_clock():
+    """Update the entire clock every second."""
+    canvas.delete("all")
+    draw_gradient_background()
+    draw_clock_face()
+
+    now = datetime.now()
+    draw_hands(now)
+    draw_digital_time(now)
+
+    root.after(1000, update_clock)
+
+# Start the clock
+update_clock()
+root.mainloop()
